@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 The format is based on Keep a Changelog, and this project uses Semantic Versioning (major.minor.patch).
 
+## [1.3.1] - 2026-12-12
+
+### Added
+- JitPack publishing for the library (`maven-publish` setup and `jitpack.yml`); the 1.3.0 tag could not be built there, so install from 1.3.1.
+- GitHub Actions CI that builds the library and demo app and runs the unit tests.
+- `THIRD_PARTY_NOTICES.md` with the licenses of Bravura, TinySoundFont, stb_vorbis and the FluidR3Mono SoundFont.
+
+### Changed
+- Rewrote the README: features, requirements, install, quick start, build steps.
+
 ## [1.3.0] - 2026-12-06
 
 ### Added

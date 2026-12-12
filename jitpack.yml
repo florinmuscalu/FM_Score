@@ -1,0 +1,7 @@
+jdk:
+  - openjdk21
+before_install:
+  - yes | sdkmanager --licenses
+  - sdkmanager "platforms;android-37.2" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;4.1.2"
+install:
+  - ./gradlew :FM_Score:publishToMavenLocal
