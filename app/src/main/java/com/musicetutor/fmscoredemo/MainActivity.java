@@ -34,11 +34,19 @@ public class MainActivity extends AppCompatActivity {
     private Button playButton;
     private SeekBar tempoBar;
     private TextView tempoLabel;
+    private View loading;
+    private TextView loadingLabel;
 
-    /** Keeps the Play/Stop label in step with the player, which finishes on its own thread. */
-    private final Runnable updatePlayButton = new Runnable() {
+    /** Follows the player, which loads its sounds and finishes playing on its own threads. */
+    private final Runnable updateControls = new Runnable() {
         @Override
         public void run() {
+            boolean samplesReady = player.AssetsLoaded() == 100;
+            boolean instrumentReady = player.getInstrumentProgram() < 0 || player.isSoundFontReady();
+            if (!samplesReady) loadingLabel.setText(getString(R.string.loading_samples, player.AssetsLoaded()));
+            else if (!instrumentReady) loadingLabel.setText(R.string.loading_instruments);
+            loading.setVisibility(samplesReady && instrumentReady ? View.GONE : View.VISIBLE);
+            playButton.setEnabled(samplesReady && instrumentReady);
             playButton.setText(player.isPlaying() ? R.string.stop : R.string.play);
             playButton.postDelayed(this, 100);
         }
@@ -60,6 +68,8 @@ public class MainActivity extends AppCompatActivity {
         playButton = findViewById(R.id.play);
         tempoBar = findViewById(R.id.tempo);
         tempoLabel = findViewById(R.id.tempo_label);
+        loading = findViewById(R.id.loading);
+        loadingLabel = findViewById(R.id.loading_label);
 
         player = FM_ScorePlayer.getInstance(getApplicationContext());
         player.setShowProgress(true);
@@ -138,12 +148,12 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         player.resumeLiveInstrument();
-        playButton.post(updatePlayButton);
+        playButton.post(updateControls);
     }
 
     @Override
     protected void onPause() {
-        playButton.removeCallbacks(updatePlayButton);
+        playButton.removeCallbacks(updateControls);
         if (player.isPlaying()) player.StopPlaying();
         player.pauseLiveInstrument();
         super.onPause();

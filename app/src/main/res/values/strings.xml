@@ -2,6 +2,8 @@
     <string name="app_name">FM Score Demo</string>
     <string name="play">Play</string>
     <string name="stop">Stop</string>
+    <string name="loading_samples">Loading piano samples… %d%%</string>
+    <string name="loading_instruments">Loading instruments…</string>
     <string name="tempo">Tempo %d</string>
 
     <string-array name="scores">
