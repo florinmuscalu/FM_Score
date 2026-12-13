@@ -64,6 +64,7 @@ public class MainActivity extends AppCompatActivity {
         score.setStartBar(true);
         score.setEndBar(true);
         score.setAllowZoomPan(true);
+        score.setAllowZoomControls(true);
         score.setCenterVertical(false);
         playButton = findViewById(R.id.play);
         tempoBar = findViewById(R.id.tempo);

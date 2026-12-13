@@ -9,7 +9,7 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 - `FM_BarNote(FM_Score)` constructor, so apps can add bar lines when building a score from code.
 
 ### Changed
-- Rewrote the demo app: score picker, instrument picker, tempo, Play/Stop, and a score built from code.
+- Rewrote the demo app: score picker, instrument picker, tempo, Play/Stop, zoom controls, and a score built from code.
 
 ### Fixed
 - A score loaded with `FM_Score.LoadFromJson` after the view was laid out is now drawn.
