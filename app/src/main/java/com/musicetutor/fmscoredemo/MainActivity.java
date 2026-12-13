@@ -28,6 +28,8 @@ public class MainActivity extends AppCompatActivity {
     /** General MIDI program per entry of R.array.instruments; -1 is the sampled piano. */
     private static final int[] INSTRUMENTS = {-1, 40, 73, 24, 56, 19, 48};
     private static final int SCORE_FUR_ELISE = 0;
+    private static final int FUR_ELISE_TEMPO = 120;
+    private static final int EXAMPLE_TEMPO = 80;
 
     private FM_Score score;
     private FM_ScorePlayer player;
@@ -85,8 +87,13 @@ public class MainActivity extends AppCompatActivity {
     private void setUpScorePicker() {
         Spinner picker = findViewById(R.id.score_picker);
         picker.setOnItemSelectedListener(new ItemSelected(position -> {
-            if (position == SCORE_FUR_ELISE) score.LoadFromJson(readJson("furelise.json"));
-            else ScaleExample.build(score);
+            if (position == SCORE_FUR_ELISE) {
+                score.LoadFromJson(readJson("furelise.json"));
+                setTempo(FUR_ELISE_TEMPO);
+            } else {
+                ScaleExample.build(score);
+                setTempo(EXAMPLE_TEMPO);
+            }
             loadIntoPlayer();
         }));
     }
@@ -118,6 +125,10 @@ public class MainActivity extends AppCompatActivity {
 
     private int tempo() {
         return MIN_TEMPO + tempoBar.getProgress();
+    }
+
+    private void setTempo(int tempo) {
+        tempoBar.setProgress(tempo - MIN_TEMPO);
     }
 
     private void showTempo() {
