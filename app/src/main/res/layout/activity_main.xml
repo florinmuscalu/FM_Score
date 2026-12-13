@@ -26,7 +26,7 @@
             android:entries="@array/instruments" />
     </LinearLayout>
 
-    <tech.zekon.FM_Score.FM_Score
+    <io.github.florinmuscalu.fmscore.FM_Score
         android:id="@+id/score"
         android:layout_width="match_parent"
         android:layout_height="0dp"

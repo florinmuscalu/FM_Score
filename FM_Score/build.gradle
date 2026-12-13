@@ -38,7 +38,7 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    namespace = 'tech.zekon.FM_Score'
+    namespace = 'io.github.florinmuscalu.fmscore'
 
     publishing {
         singleVariant('release') {

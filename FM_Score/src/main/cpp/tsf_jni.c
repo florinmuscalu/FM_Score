@@ -1,4 +1,4 @@
-// JNI bridge to TinySoundFont for tech.zekon.FM_Score.FM_Synth.
+// JNI bridge to TinySoundFont for io.github.florinmuscalu.fmscore.FM_Synth.
 //
 // Plays General MIDI instruments from a SoundFont. stb_vorbis is included BEFORE
 // tsf.h so TSF compiles in its Ogg-Vorbis path and can read SF3 (compressed)
@@ -36,7 +36,7 @@ static inline float fm_soft_limit(float x) {
 }
 
 JNIEXPORT jlong JNICALL
-Java_tech_zekon_FM_1Score_FM_1Synth_nativeLoad(JNIEnv* env, jobject thiz,
+Java_io_github_florinmuscalu_fmscore_FM_1Synth_nativeLoad(JNIEnv* env, jobject thiz,
                                                jbyteArray data, jint sampleRate) {
     jsize len = (*env)->GetArrayLength(env, data);
     jbyte* bytes = (*env)->GetByteArrayElements(env, data, NULL);
@@ -57,7 +57,7 @@ Java_tech_zekon_FM_1Score_FM_1Synth_nativeLoad(JNIEnv* env, jobject thiz,
 // refcount but has its own voice/channel state — used for offline export so it can render
 // concurrently with live playback without locking. Free it with nativeFree.
 JNIEXPORT jlong JNICALL
-Java_tech_zekon_FM_1Score_FM_1Synth_nativeCopy(JNIEnv* env, jobject thiz,
+Java_io_github_florinmuscalu_fmscore_FM_1Synth_nativeCopy(JNIEnv* env, jobject thiz,
                                                jlong handle, jint sampleRate) {
     tsf* f = TSF_HANDLE(handle);
     if (f == NULL) return 0;
@@ -69,7 +69,7 @@ Java_tech_zekon_FM_1Score_FM_1Synth_nativeCopy(JNIEnv* env, jobject thiz,
 }
 
 JNIEXPORT jint JNICALL
-Java_tech_zekon_FM_1Score_FM_1Synth_nativeSetProgram(JNIEnv* env, jobject thiz,
+Java_io_github_florinmuscalu_fmscore_FM_1Synth_nativeSetProgram(JNIEnv* env, jobject thiz,
                                                      jlong handle, jint channel, jint program) {
     tsf* f = TSF_HANDLE(handle);
     if (f == NULL) return 0;
@@ -77,14 +77,14 @@ Java_tech_zekon_FM_1Score_FM_1Synth_nativeSetProgram(JNIEnv* env, jobject thiz,
 }
 
 JNIEXPORT void JNICALL
-Java_tech_zekon_FM_1Score_FM_1Synth_nativeNoteOn(JNIEnv* env, jobject thiz,
+Java_io_github_florinmuscalu_fmscore_FM_1Synth_nativeNoteOn(JNIEnv* env, jobject thiz,
                                                  jlong handle, jint channel, jint key, jfloat velocity) {
     tsf* f = TSF_HANDLE(handle);
     if (f != NULL) tsf_channel_note_on(f, channel, key, velocity);
 }
 
 JNIEXPORT void JNICALL
-Java_tech_zekon_FM_1Score_FM_1Synth_nativeNoteOff(JNIEnv* env, jobject thiz,
+Java_io_github_florinmuscalu_fmscore_FM_1Synth_nativeNoteOff(JNIEnv* env, jobject thiz,
                                                   jlong handle, jint channel, jint key) {
     tsf* f = TSF_HANDLE(handle);
     if (f != NULL) tsf_channel_note_off(f, channel, key);
@@ -93,7 +93,7 @@ Java_tech_zekon_FM_1Score_FM_1Synth_nativeNoteOff(JNIEnv* env, jobject thiz,
 // Marks which MIDI notes (0..127) the GM `program` preset has a sample region for, so the caller
 // can map them to keyboard keys and disable/grey the ones the instrument can't play.
 JNIEXPORT jbooleanArray JNICALL
-Java_tech_zekon_FM_1Score_FM_1Synth_nativeCoveredNotes(JNIEnv* env, jobject thiz,
+Java_io_github_florinmuscalu_fmscore_FM_1Synth_nativeCoveredNotes(JNIEnv* env, jobject thiz,
                                                        jlong handle, jint program) {
     jboolean out[128];
     int i, r, note;
@@ -116,26 +116,26 @@ Java_tech_zekon_FM_1Score_FM_1Synth_nativeCoveredNotes(JNIEnv* env, jobject thiz
 }
 
 JNIEXPORT void JNICALL
-Java_tech_zekon_FM_1Score_FM_1Synth_nativeAllNotesOff(JNIEnv* env, jobject thiz, jlong handle) {
+Java_io_github_florinmuscalu_fmscore_FM_1Synth_nativeAllNotesOff(JNIEnv* env, jobject thiz, jlong handle) {
     tsf* f = TSF_HANDLE(handle);
     if (f != NULL) tsf_note_off_all(f);
 }
 
 // Sustain pedal: while on, key-offs are held; turning it off releases the held notes (TSF built-in).
 JNIEXPORT void JNICALL
-Java_tech_zekon_FM_1Score_FM_1Synth_nativeSetSustain(JNIEnv* env, jobject thiz, jlong handle, jint on) {
+Java_io_github_florinmuscalu_fmscore_FM_1Synth_nativeSetSustain(JNIEnv* env, jobject thiz, jlong handle, jint on) {
     tsf* f = TSF_HANDLE(handle);
     if (f != NULL) tsf_channel_set_sustain(f, 0, on);
 }
 
 JNIEXPORT jint JNICALL
-Java_tech_zekon_FM_1Score_FM_1Synth_nativeActiveVoiceCount(JNIEnv* env, jobject thiz, jlong handle) {
+Java_io_github_florinmuscalu_fmscore_FM_1Synth_nativeActiveVoiceCount(JNIEnv* env, jobject thiz, jlong handle) {
     tsf* f = TSF_HANDLE(handle);
     return f == NULL ? 0 : tsf_active_voice_count(f);
 }
 
 JNIEXPORT void JNICALL
-Java_tech_zekon_FM_1Score_FM_1Synth_nativeRender(JNIEnv* env, jobject thiz,
+Java_io_github_florinmuscalu_fmscore_FM_1Synth_nativeRender(JNIEnv* env, jobject thiz,
                                                  jlong handle, jshortArray out, jint frames) {
     tsf* f = TSF_HANDLE(handle);
     if (f == NULL) return;
@@ -162,7 +162,7 @@ Java_tech_zekon_FM_1Score_FM_1Synth_nativeRender(JNIEnv* env, jobject thiz,
 }
 
 JNIEXPORT void JNICALL
-Java_tech_zekon_FM_1Score_FM_1Synth_nativeFree(JNIEnv* env, jobject thiz, jlong handle) {
+Java_io_github_florinmuscalu_fmscore_FM_1Synth_nativeFree(JNIEnv* env, jobject thiz, jlong handle) {
     tsf* f = TSF_HANDLE(handle);
     if (f != NULL) tsf_close(f);
 }

@@ -8,7 +8,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.musicetutor.fmscoredemo"
+        applicationId "io.github.florinmuscalu.fmscoredemo"
         minSdk 28
         targetSdk 37
         versionCode 1
@@ -27,7 +27,7 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    namespace = 'com.musicetutor.fmscoredemo'
+    namespace = 'io.github.florinmuscalu.fmscoredemo'
 }
 
 dependencies {

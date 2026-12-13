@@ -54,14 +54,15 @@ dependencies {
 ```
 
 Replace `VERSION` with the [latest release](https://github.com/florinmuscalu/FM_Score/releases/latest) tag.
-Versions before 1.3.0 used the package `ro.florinm.FM_Score`; since 1.3.0 it is `tech.zekon.FM_Score`.
+The package is `io.github.florinmuscalu.fmscore` since 1.4.0. Earlier versions used `tech.zekon.FM_Score` (1.3.x) and `ro.florinm.FM_Score`
+(before 1.3.0), so update your imports and layout tags when you upgrade.
 
 ## Quick start
 
 Add the view to a layout:
 
 ```xml
-<tech.zekon.FM_Score.FM_Score
+<io.github.florinmuscalu.fmscore.FM_Score
     android:id="@+id/stave"
     android:layout_width="match_parent"
     android:layout_height="match_parent" />
@@ -91,8 +92,8 @@ player.Play();
 Note names are fixed-do solfège: `DO RE MI FA SOL LA SI`.
 
 To load a whole score from JSON, call `score.LoadFromJson(jsonObject)` and then `player.LoadFromScore(score, tempo)`.
-The demo app in [`app/`](app/src/main/java/com/musicetutor/fmscoredemo) is a complete, runnable example: it loads a JSON
-score, builds one from code ([ScaleExample.java](app/src/main/java/com/musicetutor/fmscoredemo/ScaleExample.java)), and
+The demo app in [`app/`](app/src/main/java/io/github/florinmuscalu/fmscoredemo) is a complete, runnable example: it loads a JSON
+score, builds one from code ([ScaleExample.java](app/src/main/java/io/github/florinmuscalu/fmscoredemo/ScaleExample.java)), and
 plays both with a tempo slider and an instrument picker.
 
 ### Instruments

@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format is based on Keep a Changelog, and this project uses Semantic Versioning (major.minor.patch).
 
+## [1.4.0] - 2026-12-13
+
+### Changed
+- **Breaking:** the Java package moved from `tech.zekon.FM_Score` to `io.github.florinmuscalu.fmscore`. Update your imports, layout tags and keep rules.
+
 ## [1.3.2] - 2026-12-13
 
 ### Added
