@@ -214,6 +214,7 @@ public class FM_ScoreBase {
 
     public void EndTuplet() {
         inTuplet = false;
+        if (TupletNotes.size() < 2) return;   // FM_Tuplet.Draw needs two ends
         for (int i = 0; i < TupletNotes.size(); i++)
             if (!(TupletNotes.get(i) instanceof FM_Note || TupletNotes.get(i) instanceof FM_Pause)) return;
         int stave = TupletNotes.get(0).stave;

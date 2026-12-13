@@ -65,6 +65,7 @@ dependencies {
     implementation 'androidx.core:core:1.19.1'
     implementation 'com.google.android.material:material:1.14.0'
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20261213'   // Android's org.json is a stub on the local JVM
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
 }
