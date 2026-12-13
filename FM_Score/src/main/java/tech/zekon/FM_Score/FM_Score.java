@@ -1075,6 +1075,7 @@ public class FM_Score extends View {
     public int LoadFromJson(JSONObject obj) {
         int ret = ScoreBase.LoadFromJson(obj);
         setNotesAlign(FM_Align.ALIGN_LEFT_LAST_MEASURE);
+        invalidate();
         return ret;
     }
 

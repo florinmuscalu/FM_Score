@@ -9,6 +9,11 @@ with piano samples or any of the 128 General MIDI instruments.
 
 FM Score is the engine behind the *Real Ear Training*, *Real Music Dictation* and *Real Piano Keyboard* apps.
 
+<p>
+  <img src="docs/images/fur-elise.png" alt="Grand staff score of Für Elise with the playback cursor" width="300">
+  <img src="docs/images/built-from-code.png" alt="Chords, beams, a triplet and a tie, built from code" width="300">
+</p>
+
 ## Features
 
 - **Notation rendering** with the SMuFL [Bravura](https://github.com/steinbergmedia/bravura) font: treble and bass
@@ -69,7 +74,7 @@ FM_Score score = findViewById(R.id.stave);
 score.setFirstStaveClef(FM_ClefValue.TREBLE);
 score.setSecondStaveClef(FM_ClefValue.BASS);
 score.setTimeSignature(FM_TimeSignatureValue._4, FM_TimeSignatureValue._4);
-score.setKeySignature(FM_KeySignatureValue.DOb);
+score.setKeySignature(FM_KeySignatureValue.DO);
 score.setMultiRow(true);
 score.setShowBrace(true);
 
@@ -86,7 +91,9 @@ player.Play();
 Note names are fixed-do solfège: `DO RE MI FA SOL LA SI`.
 
 To load a whole score from JSON, call `score.LoadFromJson(jsonObject)` and then `player.LoadFromScore(score, tempo)`.
-A complete, runnable example is the demo app in [`app/`](app/src/main/java/com/example/stavetest/MainActivity.java).
+The demo app in [`app/`](app/src/main/java/com/musicetutor/fmscoredemo) is a complete, runnable example: it loads a JSON
+score, builds one from code ([ScaleExample.java](app/src/main/java/com/musicetutor/fmscoredemo/ScaleExample.java)), and
+plays both with a tempo slider and an instrument picker.
 
 ### Instruments
 
@@ -115,7 +122,7 @@ packages (the SoundFont synth is native). [AGENTS.md](AGENTS.md) has the full, t
 | Path | What it is |
 |------|------------|
 | `FM_Score/` | The library: notation model and renderer, audio player, native SoundFont synth. |
-| `app/` | A small demo app that shows a score and plays it. |
+| `app/` | A demo app: JSON and code-built scores, playback, tempo and instruments. |
 
 ## Documentation
 
