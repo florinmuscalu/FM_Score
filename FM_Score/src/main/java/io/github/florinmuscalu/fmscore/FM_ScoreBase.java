@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.TreeMap;
 
 public class FM_ScoreBase {
     @FM_TimeSignatureValue
@@ -118,6 +119,9 @@ public class FM_ScoreBase {
         Tuplets.clear();
         Beams.clear();
         Ties.clear();
+        TieNotes.clear();   // an unfinished tie must not reach into the next score
+        inTuplet = false;
+        inBeam = false;
         StaveCount = FM_StaveCount._1;
         setVoiceCount(1);
         setFirstStaveClef(FM_ClefValue.TREBLE);
@@ -337,8 +341,9 @@ public class FM_ScoreBase {
         String beam = "";
         String tie;
         String tuple = "";
-        HashMap<Integer, List<FM_BaseNote>> Notes = new HashMap();
-        HashMap<Integer, List<Integer>> Staves = new HashMap();
+        // Sorted by chord number, which is the order the chords are added in.
+        TreeMap<Integer, List<FM_BaseNote>> Notes = new TreeMap<>();
+        TreeMap<Integer, List<Integer>> Staves = new TreeMap<>();
         while (i < key_list.size()) {
             FM_Key key = new FM_Key(key_list.get(i));
             if (key.type == FM_KeyType.Bar) {

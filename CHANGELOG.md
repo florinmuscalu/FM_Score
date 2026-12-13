@@ -7,6 +7,19 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 ### Changed
 - **Breaking:** the Java package moved from `tech.zekon.FM_Score` to `io.github.florinmuscalu.fmscore`. Update your imports, layout tags and keep rules.
+- `StopPlaying` now stops every sounding piano key, including keys held on a live keyboard. A song that ends by itself ends only its own notes.
+
+### Fixed
+- Stop now silences single piano notes that are still sounding.
+- Chords and ties longer than about 7.75 s are played instead of staying silent.
+- Loud chords no longer click.
+- A score that fails to load no longer leaves playback stuck as "playing".
+- Stopping or pressing keys while samples are still loading no longer crashes.
+- Stopping and starting again at once no longer leaves two songs playing.
+- An unfinished tie no longer affects the next score.
+- `LoadFromJson` keeps chords in the order of their numbers, and resets the cursor and pan.
+- The playback cursor is moved on the UI thread only.
+- The player no longer keeps an Activity alive.
 
 ## [1.3.2] - 2026-12-13
 

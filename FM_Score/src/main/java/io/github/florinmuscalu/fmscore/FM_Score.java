@@ -62,7 +62,7 @@ public class FM_Score extends View {
     float pivotPointY = 0f;
 
     private boolean TrimLastRow;
-    private volatile int progressBar;   // written by the playback thread, read in onDraw
+    private int progressBar;            // index of the note under the cursor; UI thread only
     @FM_BoundingBoxType
     private int DrawBoundingBox;
 
@@ -103,35 +103,47 @@ public class FM_Score extends View {
 
     }
 
-    @AnyThread   // the Progress* calls come from the playback thread, so they post the redraw
+    // The Progress* calls come from the playback thread. They do their work on the UI thread, which
+    // is the one that rebuilds StaveNotes.
+    @AnyThread
     public void ProgressReset() {
-        progressBar = -1;
-        postInvalidate();
+        post(() -> {
+            progressBar = -1;
+            invalidate();
+        });
     }
 
     @AnyThread
     public void ProgressSetStart(int measure) {
-        if (measure == 1) {
-            progressBar = -1;
-        } else {
-            for (int i = 0; i < ScoreBase.StaveNotes.size(); i++) {
-                if (ScoreBase.StaveNotes.get(i).getType() == FM_NoteType.BAR) measure--;
-                if (measure == 1) {
-                    progressBar = i;
-                    break;
+        post(() -> {
+            if (measure == 1) {
+                progressBar = -1;
+            } else {
+                int bars = measure;
+                for (int i = 0; i < ScoreBase.StaveNotes.size(); i++) {
+                    if (ScoreBase.StaveNotes.get(i).getType() == FM_NoteType.BAR) bars--;
+                    if (bars == 1) {
+                        progressBar = i;
+                        break;
+                    }
                 }
             }
-        }
-        postInvalidate();
+            invalidate();
+        });
     }
 
     @AnyThread
     public void ProgressAdvance() {
-        progressBar += 1;
-        if (ScoreBase.StaveNotes.get(progressBar) instanceof FM_BarNote) progressBar += 1;
-        if (ScoreBase.StaveNotes.get(progressBar) instanceof FM_Clef) progressBar += 1;
-        if (ScoreBase.StaveNotes.get(progressBar) instanceof FM_KeySignature) progressBar += 1;
-        postInvalidate();
+        post(() -> {
+            int next = progressBar + 1;
+            while (next < ScoreBase.StaveNotes.size() && isNotPlayed(ScoreBase.StaveNotes.get(next))) next++;
+            if (next < ScoreBase.StaveNotes.size()) progressBar = next;
+            invalidate();
+        });
+    }
+
+    private static boolean isNotPlayed(FM_BaseNote n) {
+        return n instanceof FM_BarNote || n instanceof FM_Clef || n instanceof FM_KeySignature;
     }
 
     public void setTrimLastRow(boolean trimLastRow) {
@@ -1074,6 +1086,11 @@ public class FM_Score extends View {
 
     public int LoadFromJson(JSONObject obj) {
         int ret = ScoreBase.LoadFromJson(obj);
+        if (ret == 0) {   // the old cursor and pan belong to the old score
+            progressBar = -1;
+            mPosX = 0;
+            mPosY = 0;
+        }
         setNotesAlign(FM_Align.ALIGN_LEFT_LAST_MEASURE);
         invalidate();
         return ret;
