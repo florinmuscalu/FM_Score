@@ -1,10 +1,7 @@
 {
   "voices" : 2,
   "lines": 2,
-  "qno": 114,
-  "level": 4,
-  "tier": "pro",
-  "timesignature": "9/8",
+  "timesignature": "3/8",
   "keysignature": "DO",
   "clef" : ["treble", "bass"],
   "keys": [

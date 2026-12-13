@@ -8,6 +8,9 @@ public class FM_BarNote extends FM_BaseNote {
     public FM_BarNote(FM_ScoreBase score) {
         super(FM_NoteType.BAR, score);
     }
+    public FM_BarNote(FM_Score score) {
+        this(score.ScoreBase);
+    }
     public FM_BarNote(FM_ScoreBase score, int Color) {
         super(FM_NoteType.BAR, score);
         this.color = Color;

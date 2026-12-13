@@ -3,6 +3,17 @@
 All notable changes to this project are documented here.
 The format is based on Keep a Changelog, and this project uses Semantic Versioning (major.minor.patch).
 
+## [Unreleased]
+
+### Added
+- `FM_BarNote(FM_Score)` constructor, so apps can add bar lines when building a score from code.
+
+### Changed
+- Rewrote the demo app: score picker, instrument picker, tempo, Play/Stop, and a score built from code.
+
+### Fixed
+- A score loaded with `FM_Score.LoadFromJson` after the view was laid out is now drawn.
+
 ## [1.3.1] - 2026-12-12
 
 ### Added

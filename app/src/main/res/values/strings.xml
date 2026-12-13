@@ -1,3 +1,22 @@
 <resources>
-    <string name="app_name">StaveTest</string>
+    <string name="app_name">FM Score Demo</string>
+    <string name="play">Play</string>
+    <string name="stop">Stop</string>
+    <string name="tempo">Tempo %d</string>
+
+    <string-array name="scores">
+        <item>Für Elise (JSON)</item>
+        <item>Built from code</item>
+    </string-array>
+
+    <!-- Same order as MainActivity.INSTRUMENTS. -->
+    <string-array name="instruments">
+        <item>Piano (samples)</item>
+        <item>Violin</item>
+        <item>Flute</item>
+        <item>Guitar</item>
+        <item>Trumpet</item>
+        <item>Organ</item>
+        <item>Strings</item>
+    </string-array>
 </resources>
