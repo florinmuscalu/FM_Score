@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 The format is based on Keep a Changelog, and this project uses Semantic Versioning (major.minor.patch).
 
-## [Unreleased]
+## [1.3.2] - 2026-12-13
 
 ### Added
 - `FM_BarNote(FM_Score)` constructor, so apps can add bar lines when building a score from code.
