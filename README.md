@@ -1,6 +1,6 @@
 # FM Score
 
-[![CI](https://github.com/florinmuscalu/Zekon-Music-Skore/actions/workflows/ci.yml/badge.svg)](https://github.com/florinmuscalu/Zekon-Music-Skore/actions/workflows/ci.yml)
+[![CI](https://github.com/florinmuscalu/FM_Score/actions/workflows/ci.yml/badge.svg)](https://github.com/florinmuscalu/FM_Score/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-API%2028%2B-3DDC84.svg)](#requirements)
 
@@ -53,7 +53,7 @@ dependencies {
 }
 ```
 
-Replace `VERSION` with the [latest release](https://github.com/florinmuscalu/Zekon-Music-Skore/releases/latest) tag.
+Replace `VERSION` with the [latest release](https://github.com/florinmuscalu/FM_Score/releases/latest) tag.
 Versions before 1.3.0 used the package `ro.florinm.FM_Score`; since 1.3.0 it is `tech.zekon.FM_Score`.
 
 ## Quick start
@@ -126,11 +126,11 @@ packages (the SoundFont synth is native). [AGENTS.md](AGENTS.md) has the full, t
 
 ## Documentation
 
-See the [Wiki](https://github.com/florinmuscalu/Zekon-Music-Skore/wiki) and the [CHANGELOG](CHANGELOG.md).
+See the [Wiki](https://github.com/florinmuscalu/FM_Score/wiki) and the [CHANGELOG](CHANGELOG.md).
 
 ## Contributing
 
-Bug reports and pull requests are welcome. Please open an [issue](https://github.com/florinmuscalu/Zekon-Music-Skore/issues)
+Bug reports and pull requests are welcome. Please open an [issue](https://github.com/florinmuscalu/FM_Score/issues)
 first for larger changes. CI must pass (build and unit tests).
 
 ## License
