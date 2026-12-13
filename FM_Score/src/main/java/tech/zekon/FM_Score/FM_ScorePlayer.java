@@ -26,7 +26,8 @@ public class FM_ScorePlayer {
     private final List<ScheduledFuture<?>> pendingReleases = new ArrayList<>();
     private boolean sustain = false;
     volatile int SoundsLoaded;
-    CountDownLatch SoundsLoadedCDL = new CountDownLatch(1);
+    // Opens when both happened, in either order: soundPlayer is assigned and all its samples are loaded.
+    CountDownLatch SoundsLoadedCDL = new CountDownLatch(2);
     public CountDownLatch SongLoadedCDL = new CountDownLatch(1);
     private int tempTimeSig_n;
     private int tempTimeSig_d;
@@ -52,6 +53,7 @@ public class FM_ScorePlayer {
                     mInstance.soundPlayer = null;
                     new Thread(() -> {
                         mInstance.soundPlayer = new FM_SoundPool(context);
+                        mInstance.SoundsLoadedCDL.countDown();
                         mInstance.setTimeSignature(mInstance.tempTimeSig_n, mInstance.tempTimeSig_d);
                     }).start();
                 }

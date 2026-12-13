@@ -13,6 +13,7 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 ### Fixed
 - A score loaded with `FM_Score.LoadFromJson` after the view was laid out is now drawn.
+- Fixed a startup race where the first score load failed with a `NullPointerException` on fast devices, so Play did nothing until another score was loaded.
 
 ## [1.3.1] - 2026-12-12
 
