@@ -2,8 +2,11 @@ package io.github.florinmuscalu.fmscore;
 
 import android.content.Context;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
@@ -13,7 +16,7 @@ public class FM_ScorePlayer {
     private static FM_ScorePlayer mInstance = null;
     private Context context;
     private FM_Audio_Song song;
-    private FM_SoundPool soundPlayer;
+    private volatile FM_SoundPool soundPlayer;   // null until the loading thread has built it
     /** Current live instrument: {@code -1} = piano (recorded samples); {@code 0..127} = a GM program via the SoundFont synth. */
     private volatile int instrumentProgram = -1;
     private FM_Synth synth;
@@ -23,7 +26,8 @@ public class FM_ScorePlayer {
         t.setDaemon(true);
         return t;
     });
-    private final List<ScheduledFuture<?>> pendingReleases = new ArrayList<>();
+    /** Release still waiting -> the synth key it will release. */
+    private final Map<ScheduledFuture<?>, Integer> pendingReleases = new HashMap<>();
     private boolean sustain = false;
     volatile int SoundsLoaded;
     // Opens when both happened, in either order: soundPlayer is assigned and all its samples are loaded.
@@ -31,7 +35,8 @@ public class FM_ScorePlayer {
     public CountDownLatch SongLoadedCDL = new CountDownLatch(1);
     private int tempTimeSig_n;
     private int tempTimeSig_d;
-    private FM_ScoreBase score;
+    /** The view that shows progress. Weak: this singleton must not keep an Activity alive. */
+    private WeakReference<FM_Score> view = new WeakReference<>(null);
     private boolean showProgress = false;
 
     private FM_ScorePlayer() {}
@@ -45,14 +50,13 @@ public class FM_ScorePlayer {
                     mInstance = new FM_ScorePlayer();
                     mInstance.context = context.getApplicationContext();
                     mInstance.instrumentProgram = -1;
-                    mInstance.score = null;
                     mInstance.showProgress = false;
                     mInstance.SoundsLoaded = 0;
                     mInstance.tempTimeSig_n = 4;
                     mInstance.tempTimeSig_d = 4;
                     mInstance.soundPlayer = null;
                     new Thread(() -> {
-                        mInstance.soundPlayer = new FM_SoundPool(context);
+                        mInstance.soundPlayer = new FM_SoundPool(mInstance.context);
                         mInstance.SoundsLoadedCDL.countDown();
                         mInstance.setTimeSignature(mInstance.tempTimeSig_n, mInstance.tempTimeSig_d);
                     }).start();
@@ -98,36 +102,29 @@ public class FM_ScorePlayer {
     }
 
     public void LoadFromScore(FM_ScoreBase obj, int tempo) {
-        song = null;
-        this.score = obj;
         if (FM_SoundPool.playing) StopPlaying();
-        SongLoadedCDL = new CountDownLatch(1);
-        Thread loadingThread = new Thread(() -> {
+        song = null;
+        view = new WeakReference<>(obj.score);
+        final CountDownLatch loaded = new CountDownLatch(1);
+        SongLoadedCDL = loaded;
+        new Thread(() -> {
             try {
                 SoundsLoadedCDL.await();
                 soundPlayer.ClearAudioTracks();
                 setTimeSignature(obj.getTimeSignature_n(), obj.getTimeSignature_d());
-                song = FM_Helper.generateSongFromScore(obj, tempo);
+                FM_Audio_Song result = FM_Helper.generateSongFromScore(obj, tempo);
+                if (SongLoadedCDL == loaded) song = result;   // not replaced by a newer load
                 if (showProgress && obj.score != null) obj.score.ProgressReset();
-                SongLoadedCDL.countDown();
             } catch (Exception e) {
                 FM_Log.e("FM_ScorePlayer", "Failed to load song from score", e);
+            } finally {
+                loaded.countDown();   // Play() must not wait forever for a load that failed
             }
-        });
-        loadingThread.start();
+        }).start();
     }
 
     public void Play() {
-        if (FM_SoundPool.playing) return;
-        FM_SoundPool.playing = true;
-        new Thread(() -> {
-            try {
-                SongLoadedCDL.await();
-            } catch (Exception ignored) {
-            }
-            //SystemClock.sleep(200);
-            Play(song, 1, song.measures.size(), 0);
-        }).start();
+        Play(1, Integer.MAX_VALUE, 0);
     }
 
     public void Play(int measure_start, int measure_end) {
@@ -135,19 +132,28 @@ public class FM_ScorePlayer {
     }
 
     public void Play(int measure_start, int measure_end, int notes) {
-        if (FM_SoundPool.playing) return;
-        FM_SoundPool.playing = true;
+        final CountDownLatch loaded = SongLoadedCDL;
+        final int session;
+        synchronized (FM_SoundPool.stateLock) {
+            if (FM_SoundPool.playing) return;
+            FM_SoundPool.playing = true;
+            session = FM_SoundPool.stops;
+        }
         new Thread(() -> {
             try {
-                SongLoadedCDL.await();
-            } catch (Exception ignored) {
+                loaded.await();
+                FM_Audio_Song current = song;   // null if the load failed
+                if (current != null && FM_SoundPool.stops == session)
+                    playSong(current, measure_start, measure_end, notes, session);
+            } catch (Exception e) {
+                FM_Log.e("FM_ScorePlayer", "Playback failed", e);
+            } finally {
+                finishPlayback(session);
             }
-            //SystemClock.sleep(200);
-            Play(song, measure_start, measure_end, notes);
         }).start();
     }
 
-    private void Play(final FM_Audio_Song song, int measure_start, int measure_end, int notes) {
+    private void playSong(final FM_Audio_Song song, int measure_start, int measure_end, int notes, int session) {
         if (measure_end > song.measures.size()) measure_end = song.measures.size();
         if (measure_end == song.measures.size()) notes = 0;
         List<FM_Audio_Note> ListNotes = new ArrayList<>();
@@ -163,46 +169,62 @@ public class FM_ScorePlayer {
         }
 
         //play silent key
-        soundPlayer.playSilentKey(48);
-        FM_SoundPool.CustomDelay(50, false);
-        soundPlayer.stopKey(48);
+        boolean silentKeyFree = soundPlayer.isKeyNotPlaying(48);   // do not release a key someone holds
+        if (silentKeyFree) soundPlayer.playSilentKey(48);
+        FM_SoundPool.CustomDelay(50, false, session);
+        if (silentKeyFree) soundPlayer.stopKey(48);
 
         //start playing
         boolean in_legato = false;
-        if (showProgress && score.score != null) score.score.ProgressSetStart(measure_start);
+        FM_Score progress = showProgress ? view.get() : null;
+        if (progress != null) progress.ProgressSetStart(measure_start);
         long lastDuration = 0;
         for (int i = 0; i < ListNotes.size(); i++) {
             FM_Audio_Note n = ListNotes.get(i);
             boolean isEnd = false;
             if (i == ListNotes.size() - 1) isEnd = true;
-            if (!FM_SoundPool.playing) break;
-            if (showProgress && score.score != null) score.score.ProgressAdvance();
+            synchronized (FM_SoundPool.stateLock) {
+                if (FM_SoundPool.stops != session) return;
+                if (progress != null) progress.ProgressAdvance();
 
-            if (in_legato || (!isEnd && n.legato)) {
-                if (n.audioIntInLegato > 0) scoreKeyOn(n.audioIntInLegato, n.NextPause);
-                if (n.audioIntInLegato == 0)
-                    scoreMixed(n.audioTrackInLegato, n.keysInLegato, n.durationsInLegato, n.playDurationInTie, n.NextPause);
-                lastDuration = n.playDurationInTie - n.pauseDuration;
-            } else {
-                if (n.audioIntOutsideLegato > 0)
-                    scoreKeyOn(n.audioIntOutsideLegato, n.NextPause);
-                if (n.audioIntOutsideLegato == 0)
-                    scoreMixed(n.audioTrackOutsideLegato, n.keysOutsideLegato, n.durationsOutsideLegato, n.playDurationOutsideTie, n.NextPause);
-                lastDuration = n.playDurationOutsideTie - n.pauseDuration;
+                if (in_legato || (!isEnd && n.legato)) {
+                    if (n.audioIntInLegato > 0) scoreKeyOn(n.audioIntInLegato, n.NextPause);
+                    if (n.audioIntInLegato == 0)
+                        scoreMixed(n.audioTrackInLegato, n.keysInLegato, n.durationsInLegato, n.playDurationInTie, n.NextPause);
+                    lastDuration = n.playDurationInTie - n.pauseDuration;
+                } else {
+                    if (n.audioIntOutsideLegato > 0)
+                        scoreKeyOn(n.audioIntOutsideLegato, n.NextPause);
+                    if (n.audioIntOutsideLegato == 0)
+                        scoreMixed(n.audioTrackOutsideLegato, n.keysOutsideLegato, n.durationsOutsideLegato, n.playDurationOutsideTie, n.NextPause);
+                    lastDuration = n.playDurationOutsideTie - n.pauseDuration;
+                }
             }
-            FM_SoundPool.CustomDelay(n.pauseDuration, false);
-            if (in_legato || (!isEnd && n.legato)) {
-                if (n.audioIntInLegato > 0) scoreKeyOff(n.audioIntInLegato);
-            } else {
-                if (n.audioIntOutsideLegato > 0) scoreKeyOff(n.audioIntOutsideLegato);
+            FM_SoundPool.CustomDelay(n.pauseDuration, false, session);
+            synchronized (FM_SoundPool.stateLock) {
+                if (FM_SoundPool.stops != session) return;   // a stop already silenced everything
+                if (in_legato || (!isEnd && n.legato)) {
+                    if (n.audioIntInLegato > 0) scoreKeyOff(n.audioIntInLegato);
+                } else {
+                    if (n.audioIntOutsideLegato > 0) scoreKeyOff(n.audioIntOutsideLegato);
+                }
             }
             in_legato = n.legato;
         }
-        FM_SoundPool.CustomDelay(lastDuration, false);
-        soundPlayer.StopAllSound();
-        silenceSynth();
-        if (showProgress && score.score != null) score.score.ProgressReset();
-        FM_SoundPool.playing = false;
+        FM_SoundPool.CustomDelay(lastDuration, false, session);
+    }
+
+    /** Cleans up after a playback thread, without touching a newer playback. */
+    private void finishPlayback(int session) {
+        synchronized (FM_SoundPool.stateLock) {
+            if (FM_SoundPool.stops == session) {
+                // It ended by itself. Its notes are released one by one, so keys someone holds keep sounding.
+                FM_SoundPool.markStopped();   // also ends the chord tracks
+                releaseSynthChords();
+            }
+            FM_Score progress = view.get();
+            if (!FM_SoundPool.playing && showProgress && progress != null) progress.ProgressReset();
+        }
     }
 
     /** Score playback note-on: the SoundFont synth when a GM instrument is selected, else the piano samples. */
@@ -232,23 +254,32 @@ public class FM_ScorePlayer {
             synth.playKey(key, 1f);
             ScheduledFuture<?> release = releaser.schedule(() -> synth.stopKey(key), durationsMs[i], TimeUnit.MILLISECONDS);
             synchronized (pendingReleases) {
-                pendingReleases.add(release);
+                pendingReleases.put(release, key);
             }
         }
     }
 
-    /** Stops every synth note and drops the releases still waiting, so they cannot cut a later playback. */
-    private void silenceSynth() {
+    /** Releases the synth chord notes still waiting, now, so their releases cannot cut a later playback. */
+    private void releaseSynthChords() {
         synchronized (pendingReleases) {
-            for (ScheduledFuture<?> f : pendingReleases) f.cancel(false);
+            for (Map.Entry<ScheduledFuture<?>, Integer> e : pendingReleases.entrySet())
+                if (e.getKey().cancel(false)) synth.stopKey(e.getValue());
             pendingReleases.clear();
         }
+    }
+
+    /** Stops every synth note, including keys someone holds. */
+    private void silenceSynth() {
+        releaseSynthChords();
         if (synth != null) synth.allNotesOff();
     }
 
     public void StopPlaying() {
-        soundPlayer.StopAllSound();
-        silenceSynth();
+        synchronized (FM_SoundPool.stateLock) {
+            if (soundPlayer != null) soundPlayer.StopAllSound();
+            else FM_SoundPool.markStopped();   // samples still loading: nothing sounds yet
+            silenceSynth();
+        }
     }
 
 
@@ -285,7 +316,7 @@ public class FM_ScorePlayer {
     public void playKey(int key, float velocity) {
         if (key < 1 || key > 88) return;
         if (instrumentProgram >= 0 && synth != null) synth.playKey(key, velocity);
-        else soundPlayer.playKey(key, velocity);
+        else if (soundPlayer != null) soundPlayer.playKey(key, velocity);   // ignored while samples load
     }
     /**
      * Start playing the key you specify.
@@ -295,7 +326,7 @@ public class FM_ScorePlayer {
         if (key < 1 || key > 88) return;
         try {
             if (instrumentProgram >= 0 && synth != null) synth.stopKey(key);
-            else soundPlayer.stopKey(key);
+            else if (soundPlayer != null) soundPlayer.stopKey(key);
         } catch (Exception e) {
             FM_Log.w("FM_ScorePlayer", "stopKey failed for key " + key, e);
         }

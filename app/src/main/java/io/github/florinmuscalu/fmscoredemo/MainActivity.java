@@ -87,6 +87,7 @@ public class MainActivity extends AppCompatActivity {
     private void setUpScorePicker() {
         Spinner picker = findViewById(R.id.score_picker);
         picker.setOnItemSelectedListener(new ItemSelected(position -> {
+            player.StopPlaying();
             if (position == SCORE_FUR_ELISE) {
                 score.LoadFromJson(readJson("furelise.json"));
                 setTempo(FUR_ELISE_TEMPO);

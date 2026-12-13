@@ -56,7 +56,6 @@ class FM_AudioSubTrack implements Comparable<FM_AudioSubTrack>{
 class FM_AudioTrack {
     protected int AccessIndex = 0; //Used to remove old, unused tracks
     private final FM_AudioSubTrack track1, track2, track3, track4, track5, track6, track7;
-    Boolean loading;
     Context context;
     short[] output;
 
@@ -95,7 +94,6 @@ class FM_AudioTrack {
         this.track5 = track5;
         this.track6 = track6;
         this.track7 = track7;
-        this.loading = true;
         try {
             short[] music1 = null;
             short[] music2 = null;
@@ -118,55 +116,54 @@ class FM_AudioTrack {
                 InputStream in1 = context.getAssets().open(FM_SoundPool.assetFiles.get(track1.track));
                 music1 = sampleToShortArray(in1);
                 in1.close();
-                td1 = track1.duration * 24 + fallback;
+                td1 = Math.min(track1.duration * 24 + fallback, music1.length);
                 l = td1;
             }
             if (track2 != null) {
                 InputStream in2 = context.getAssets().open(FM_SoundPool.assetFiles.get(track2.track));
                 music2 = sampleToShortArray(in2);
                 in2.close();
-                td2 = track2.duration * 24 + fallback;
+                td2 = Math.min(track2.duration * 24 + fallback, music2.length);
                 if (l < td2) l = td2;
             }
             if (track3 != null) {
                 InputStream in3 = context.getAssets().open(FM_SoundPool.assetFiles.get(track3.track));
                 music3 = sampleToShortArray(in3);
                 in3.close();
-                td3 = track3.duration * 24 + fallback;
+                td3 = Math.min(track3.duration * 24 + fallback, music3.length);
                 if (l < td3) l = td3;
             }
             if (track4 != null) {
                 InputStream in4 = context.getAssets().open(FM_SoundPool.assetFiles.get(track4.track));
                 music4 = sampleToShortArray(in4);
                 in4.close();
-                td4 = track4.duration * 24 + fallback;
+                td4 = Math.min(track4.duration * 24 + fallback, music4.length);
                 if (l < td4) l = td4;
             }
             if (track5 != null) {
                 InputStream in5 = context.getAssets().open(FM_SoundPool.assetFiles.get(track5.track));
                 music5 = sampleToShortArray(in5);
                 in5.close();
-                td5 = track5.duration * 24 + fallback;
+                td5 = Math.min(track5.duration * 24 + fallback, music5.length);
                 if (l < td5) l = td5;
             }
             if (track6 != null) {
                 InputStream in6 = context.getAssets().open(FM_SoundPool.assetFiles.get(track6.track));
                 music6 = sampleToShortArray(in6);
                 in6.close();
-                td6 = track6.duration * 24 + fallback;
+                td6 = Math.min(track6.duration * 24 + fallback, music6.length);
                 if (l < td6) l = td6;
             }
             if (track7 != null) {
                 InputStream in7 = context.getAssets().open(FM_SoundPool.assetFiles.get(track7.track));
                 music7 = sampleToShortArray(in7);
                 in7.close();
-                td7 = track7.duration * 24 + fallback;
+                td7 = Math.min(track7.duration * 24 + fallback, music7.length);
                 if (l < td7) l = td7;
             }
 
             output = new short[l];
             double[] outputTmp = new double[l];
-            double max = 0;
 
             for (int i = 0; i < output.length; i++) {
                 double sample1 = 0;
@@ -211,18 +208,21 @@ class FM_AudioTrack {
                     if (td7 - i < fallback) adjust = (td7 - i) / (fallback * 1.0);
                     sample7 = adjust * music7[i];
                 }
-                double mixed = sample1 + sample2 + sample3 + sample4 + sample5 + sample6 + sample7;
-                if (mixed > max) max = mixed;
-                outputTmp[i] = mixed;
+                outputTmp[i] = sample1 + sample2 + sample3 + sample4 + sample5 + sample6 + sample7;
             }
-            double adjust = 1;
-            if (max > 32768) adjust = 32768.0 / max;
-            for (int i = 0; i < output.length; i++) output[i] = (short) (outputTmp[i] * adjust);
-
-            loading = false;
+            normalize(outputTmp, output);
         } catch (Exception e) {
             FM_Log.e("FM_AudioTrack", "Failed to build mixed audio track", e);
+            output = new short[0];   // nothing to play
         }
+    }
+
+    /** Writes {@code mixed} to {@code out}, scaled down if either peak does not fit in 16 bits. */
+    static void normalize(double[] mixed, short[] out) {
+        double peak = 0;
+        for (double v : mixed) peak = Math.max(peak, Math.abs(v));
+        double adjust = peak > Short.MAX_VALUE ? Short.MAX_VALUE / peak : 1;
+        for (int i = 0; i < out.length; i++) out[i] = (short) (mixed[i] * adjust);
     }
 
     private static short swapBytes(byte byte0, byte byte1) {
@@ -276,8 +276,8 @@ class FM_AudioTrack {
     void Play(long duration, boolean NextPause) {
         //if (playing) return;
         if (output.length == 0) return;
+        final int session = FM_SoundPool.stops;
         new Thread(() -> {
-            while (loading) sleep(10);
             AudioTrack audioTrack = new AudioTrack.Builder()
                     .setTransferMode(AudioTrack.MODE_STATIC)
                     .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
@@ -295,7 +295,7 @@ class FM_AudioTrack {
             audioTrack.setPlaybackHeadPosition(44);
             audioTrack.write(output, 0, output.length);
             audioTrack.play();
-            FM_SoundPool.CustomDelay(duration, false);
+            FM_SoundPool.CustomDelay(duration, false, session);
             float fall = FM_SoundPool.FALLBACK_DURATION;
             if (NextPause) fall = fall / 5f;
             FM_SoundPool.CustomDelay((long) fall, true);
@@ -356,6 +356,10 @@ class FM_SoundPool {
     private volatile boolean sustain = false;
     private final ArrayList<PlayThread> sustainedThreads = new ArrayList<>();
     volatile static boolean playing;
+    /** Counts stops, so a playback thread can tell "stopped and started again" from "still running". */
+    static volatile int stops;
+    /** Guards {@link #playing} and {@link #stops}. */
+    static final Object stateLock = new Object();
     //hold the audio files
     protected static final SparseArray<String> assetFiles = new SparseArray<>();
     protected static final Map<String, Integer> KeyMapping = new HashMap<>();
@@ -884,19 +888,24 @@ class FM_SoundPool {
 
     void playKey(int key, boolean NextPause, float volume) {
         if (key == -1) return;
-        if (isKeyNotPlaying(key)) {
-            PlayThread thread = new PlayThread(key, NextPause, volume);
-            thread.start();
-            threadMap.put(key, thread);
+        synchronized (threadMap) {
+            if (isKeyNotPlaying(key)) {
+                PlayThread thread = new PlayThread(key, NextPause, volume);
+                thread.start();
+                threadMap.put(key, thread);
+            }
         }
     }
 
     void stopKey(int key) {
         if (key == -1) return;
         try {
-            PlayThread thread = threadMap.get(key, null);
-            if (thread != null) {
+            PlayThread thread;
+            synchronized (threadMap) {
+                thread = threadMap.get(key, null);
                 threadMap.remove(key);   // removed so the key can be re-struck while it rings
+            }
+            if (thread != null) {
                 if (sustain) {
                     synchronized (sustainedThreads) {
                         // Replace an older ringing copy of this key — re-striking under the pedal
@@ -932,7 +941,9 @@ class FM_SoundPool {
     }
 
     boolean isKeyNotPlaying(int key) {
-        return threadMap.get(key, null) == null;
+        synchronized (threadMap) {
+            return threadMap.get(key, null) == null;
+        }
     }
 
     static private String TranslateKey(String Key) {
@@ -989,7 +1000,19 @@ class FM_SoundPool {
         return 0;
     }
 
+    static void markStopped() {
+        synchronized (stateLock) {
+            playing = false;
+            stops++;
+        }
+    }
+
     static float CustomDelay(long duration, boolean coolDown) {
+        return CustomDelay(duration, coolDown, stops);
+    }
+
+    /** Waits {@code duration} ms; unless {@code coolDown}, returns early once playback {@code session} is stopped. */
+    static float CustomDelay(long duration, boolean coolDown, int session) {
         long start = System.nanoTime();
         long end = start + duration * 1000000L;
         long current = start;
@@ -999,19 +1022,16 @@ class FM_SoundPool {
             // for the whole delay, pinning a CPU core for every note and fade-out.
             if (end - current > 2_000_000L) sleep(1);
             current = System.nanoTime();
-            if ((!coolDown) && (!playing)) return duration;
+            if ((!coolDown) && (!playing || stops != session)) return duration;
         }
         return (current - start) / 1000000f;
     }
 
     void StopAllSound() {
-        playing = false;
-        for (int i = 0; i < threadMap.size(); i++) {
-            PlayThread thread = threadMap.get(i);
-            if (thread != null) {
-                thread.Stop();
-                threadMap.remove(i);
-            }
+        markStopped();
+        synchronized (threadMap) {
+            for (int i = 0; i < threadMap.size(); i++) threadMap.valueAt(i).Stop();
+            threadMap.clear();
         }
         synchronized (sustainedThreads) {
             for (PlayThread t : sustainedThreads) t.Stop();
