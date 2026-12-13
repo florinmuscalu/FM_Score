@@ -32,7 +32,8 @@ public class FM_ScorePlayer {
     volatile int SoundsLoaded;
     // Opens when both happened, in either order: soundPlayer is assigned and all its samples are loaded.
     CountDownLatch SoundsLoadedCDL = new CountDownLatch(2);
-    public CountDownLatch SongLoadedCDL = new CountDownLatch(1);
+    public volatile CountDownLatch SongLoadedCDL = new CountDownLatch(1);
+    private final Object loadLock = new Object();   // building a song uses shared state: one load at a time
     private int tempTimeSig_n;
     private int tempTimeSig_d;
     /** The view that shows progress. Weak: this singleton must not keep an Activity alive. */
@@ -57,8 +58,8 @@ public class FM_ScorePlayer {
                     mInstance.soundPlayer = null;
                     new Thread(() -> {
                         mInstance.soundPlayer = new FM_SoundPool(mInstance.context);
-                        mInstance.SoundsLoadedCDL.countDown();
                         mInstance.setTimeSignature(mInstance.tempTimeSig_n, mInstance.tempTimeSig_d);
+                        mInstance.SoundsLoadedCDL.countDown();   // last: a waiting load sets its own time signature
                     }).start();
                 }
             }
@@ -110,10 +111,13 @@ public class FM_ScorePlayer {
         new Thread(() -> {
             try {
                 SoundsLoadedCDL.await();
-                soundPlayer.ClearAudioTracks();
-                setTimeSignature(obj.getTimeSignature_n(), obj.getTimeSignature_d());
-                FM_Audio_Song result = FM_Helper.generateSongFromScore(obj, tempo);
-                if (SongLoadedCDL == loaded) song = result;   // not replaced by a newer load
+                synchronized (loadLock) {
+                    if (SongLoadedCDL != loaded) return;   // a newer load replaced this one
+                    soundPlayer.ClearAudioTracks();
+                    setTimeSignature(obj.getTimeSignature_n(), obj.getTimeSignature_d());
+                    FM_Audio_Song result = FM_Helper.generateSongFromScore(obj, tempo);
+                    if (SongLoadedCDL == loaded) song = result;
+                }
                 if (showProgress && obj.score != null) obj.score.ProgressReset();
             } catch (Exception e) {
                 FM_Log.e("FM_ScorePlayer", "Failed to load song from score", e);

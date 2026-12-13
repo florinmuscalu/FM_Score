@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 The format is based on Keep a Changelog, and this project uses Semantic Versioning (major.minor.patch).
 
+## [1.4.1] - 2026-12-13
+
+### Changed
+- Zoom buttons are sized in dp (48 dp) and sit in a strip below the score instead of on top of it.
+- Builds with Gradle 9.9.4.
+
+### Fixed
+- A tuplet with a single note no longer crashes while drawing.
+- Two scores loaded at the same moment no longer build over each other.
+
 ## [1.4.0] - 2026-12-13
 
 ### Changed

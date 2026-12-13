@@ -16,7 +16,7 @@ path (`../StaveTest/FM_Score`). Self-contained — it has **no** external siblin
 | Tool | Version | Notes |
 |------|---------|-------|
 | JDK (runs Gradle) | **21** (Temurin) | 17 and 25 also OK (25 checked on Gradle 9.9.1, 2026-11-16). |
-| Gradle | 9.9.3 | via `./gradlew`; nothing to install |
+| Gradle | 9.9.4 | via `./gradlew`; nothing to install |
 | Android Gradle Plugin | 9.5.3 | builds compileSdk 37.2 with no warning |
 | Platform | `android-37.2` | API 37 uses *minor-version* packaging |
 | Build-tools | 36.0.0 | the plugin's default |

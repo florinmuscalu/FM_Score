@@ -127,7 +127,7 @@ packages (the SoundFont synth is native). [AGENTS.md](AGENTS.md) has the full, t
 
 ## Documentation
 
-See the [Wiki](https://github.com/florinmuscalu/FM_Score/wiki) and the [CHANGELOG](CHANGELOG.md).
+See the [CHANGELOG](CHANGELOG.md).
 
 ## Contributing
 

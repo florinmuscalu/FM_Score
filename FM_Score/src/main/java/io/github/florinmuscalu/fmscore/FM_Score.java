@@ -8,6 +8,7 @@ import android.graphics.Canvas;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
@@ -49,6 +50,8 @@ public class FM_Score extends View {
     private boolean AllowZoomPan = false;
     private boolean AllowZoomControls = false;
     private boolean tmpZoomControls = false;
+    private static final float ZOOM_BUTTON_DP = 48;
+    private static final float ZOOM_GAP_DP = 8;
 
     private final ScaleGestureDetector mScaleDetector;
     private float mScaleFactor = 1.f;
@@ -249,8 +252,9 @@ public class FM_Score extends View {
         Matrix matrix = new Matrix();
         matrix.postScale(mScaleFactor, mScaleFactor, 0, 0);
         float adjustY = 0;
-        if (CenterVertical) adjustY = height / 2f - getDrawHeight() / 2f;
+        if (CenterVertical) adjustY = (height - getZoomStripHeight()) / 2f - getDrawHeight() / 2f;
         matrix.postTranslate(mPosX, mPosY + adjustY);
+        canvas.clipRect(0, 0, width, height - getZoomStripHeight());
         canvas.setMatrix(matrix);
 
         float StaveLineHalfWidth = FM_Const.dpTOpx(context, 0.25f);
@@ -376,22 +380,44 @@ public class FM_Score extends View {
         }
         canvas.restore();
 
-        if (AllowZoomControls) {
-            Paint zoomBtnFnt = new Paint();
-            zoomBtnFnt.setStrokeWidth(2);
-            zoomBtnFnt.setStyle(Paint.Style.STROKE);
-            zoomBtnFnt.setColor(android.graphics.Color.argb(150, 50, 50, 50));
-            zoomBtnFnt.setAntiAlias(true);
-            canvas.drawRoundRect(width - 110, height - 110, width - 10, height - 10, 10, 10, zoomBtnFnt);
-            canvas.drawRoundRect(width - 220, height - 110, width - 120, height - 10, 10, 10,zoomBtnFnt);
-
-            zoomBtnFnt.setColor(android.graphics.Color.argb(200, 0, 0, 0));
-            zoomBtnFnt.setStrokeWidth(5);
-            canvas.drawLine(width - 90, height - 60, width - 30, height - 60, zoomBtnFnt);
-            canvas.drawLine(width - 60, height - 90, width - 60, height - 30, zoomBtnFnt);
-            canvas.drawLine(width - 190, height - 60, width - 150, height - 60, zoomBtnFnt);
-        }
+        if (AllowZoomControls) DrawZoomControls(canvas);
         //if (finishedDraw != null) finishedDraw.countDown();
+    }
+
+    /** Height kept free below the score, so the zoom buttons never cover notes. */
+    private float getZoomStripHeight() {
+        if (!tmpZoomControls) return 0;   // the setting, so the score does not jump while ShowScore hides the buttons
+        return FM_Const.dpTOpx(context, ZOOM_BUTTON_DP + 2 * ZOOM_GAP_DP);
+    }
+
+    /** Zoom button bounds in view coordinates: position 0 is the rightmost (plus), 1 is minus. */
+    private RectF getZoomButton(int position) {
+        float size = FM_Const.dpTOpx(context, ZOOM_BUTTON_DP);
+        float gap = FM_Const.dpTOpx(context, ZOOM_GAP_DP);
+        float right = width - gap - position * (size + gap);
+        float bottom = height - gap;
+        return new RectF(right - size, bottom - size, right, bottom);
+    }
+
+    private void DrawZoomControls(Canvas canvas) {
+        RectF plus = getZoomButton(0);
+        RectF minus = getZoomButton(1);
+        float corner = FM_Const.dpTOpx(context, 4);
+        float arm = plus.width() / 4;
+
+        Paint p = new Paint();
+        p.setAntiAlias(true);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(FM_Const.dpTOpx(context, 1));
+        p.setColor(android.graphics.Color.argb(150, 50, 50, 50));
+        canvas.drawRoundRect(plus, corner, corner, p);
+        canvas.drawRoundRect(minus, corner, corner, p);
+
+        p.setStrokeWidth(FM_Const.dpTOpx(context, 2));
+        p.setColor(android.graphics.Color.argb(200, 0, 0, 0));
+        canvas.drawLine(plus.centerX() - arm, plus.centerY(), plus.centerX() + arm, plus.centerY(), p);
+        canvas.drawLine(plus.centerX(), plus.centerY() - arm, plus.centerX(), plus.centerY() + arm, p);
+        canvas.drawLine(minus.centerX() - arm, minus.centerY(), minus.centerX() + arm, minus.centerY(), p);
     }
 
     public int getColor() {
@@ -499,17 +525,18 @@ public class FM_Score extends View {
         if (mPosX > 0) mPosX = 0;
         if (mPosX < width * (1 - mScaleFactor)) mPosX = width * (1 - mScaleFactor);
 
+        float viewport = height - getZoomStripHeight();
         float adjustY = 0;
         if (CenterVertical) {
-            adjustY = height / 2f - getDrawHeight() / 2f;
+            adjustY = viewport / 2f - getDrawHeight() / 2f;
             if (adjustY >= 0) {
                 mPosY = -(mScaleFactor - 1) * getDrawHeight() / 2f;
                 return;
             }
         }
         mPosY += adjustY;
-        if (mPosY < (height - mScaleFactor * getDrawHeight())) {
-            mPosY = (height - mScaleFactor * getDrawHeight());
+        if (mPosY < (viewport - mScaleFactor * getDrawHeight())) {
+            mPosY = (viewport - mScaleFactor * getDrawHeight());
         }
         if (mPosY > 0) mPosY = 0;
         mPosY -= adjustY;
@@ -557,11 +584,11 @@ public class FM_Score extends View {
                 if (isAClick(startX, event.getX(), startY, event.getY())) {
                     boolean save = false;
                     if (AllowZoomControls) {
-                        if (event.getX() > width - 110 && event.getX() < width - 10 && event.getY() > height - 110 && event.getY() < height - 10) {
+                        if (getZoomButton(0).contains(event.getX(), event.getY())) {
                             setDistanceBetweenStaveLines(FM_Const.pxTOdp(context, _DistanceBetweenStaveLines + 1f));
                             save = true;
                         }
-                        if (event.getX() > width - 220 && event.getX() < width - 120 && event.getY() > height - 110 && event.getY() < height - 10) {
+                        if (getZoomButton(1).contains(event.getX(), event.getY())) {
                             setDistanceBetweenStaveLines(FM_Const.pxTOdp(context, _DistanceBetweenStaveLines - 1f));
                             save = true;
                         }
@@ -1059,7 +1086,7 @@ public class FM_Score extends View {
             pivotPointX = detector.getFocusX();
             pivotPointY = detector.getFocusY();
             float adjustY = 0;
-            if (CenterVertical) adjustY = getMeasuredHeight_FM() / 2f - getDrawHeight() / 2f;
+            if (CenterVertical) adjustY = (getMeasuredHeight_FM() - getZoomStripHeight()) / 2f - getDrawHeight() / 2f;
             pivotPointY -= adjustY;
             mPosX += (mPosX - pivotPointX) * (adjustedScaleFactor - 1);
             mPosY += (mPosY - pivotPointY) * (adjustedScaleFactor - 1);
