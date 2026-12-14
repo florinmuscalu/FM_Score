@@ -787,6 +787,9 @@ public class FM_Score extends View {
 
     private void ComputeLines() {
         if (ScoreBase.StaveNotes.size() == 0) return;
+        // chords pad their notes in pixels, which change with the zoom
+        for (FM_BaseNote n : ScoreBase.StaveNotes)
+            if (n instanceof FM_Chord) ((FM_Chord) n).Compute();
         int l = 1;
         float endX = width - PaddingE - 2 * FM_Const.dpTOpx(context, FM_Const.DEFAULT_EXTRA_PADDING) - FM_Const.dpTOpx(context, 10);
         float ys1 = getPaddingVertical();

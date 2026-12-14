@@ -5,6 +5,9 @@ import android.graphics.Canvas;
 import android.graphics.Rect;
 
 public class FM_Note extends FM_BaseNote {
+    boolean headOnly;   // set by FM_Chord: another note of the chord carries the stem and flag
+    // From this head to the one that sets the chord's stem position, when neighbouring notes put heads in two columns
+    float stemShiftUp, stemShiftDown;
     boolean beam;
     float ys, startX;
     float StemTopY = 0f;
@@ -290,7 +293,7 @@ public class FM_Note extends FM_BaseNote {
         FM_Const.AdjustFont(score.score, FM_Const.Sharp, 2);
         canvas.drawText(asStringAccidental(), StartX + paddingLeft, dy, score.score.Font);
         FM_Const.AdjustFont(score.score, FM_Const.EmptyNote, 1);
-        canvas.drawText(asStringNote(), StartX + paddingLeft + width_accidental + paddingNote, dy, score.score.Font);
+        canvas.drawText(headOnly ? asStringNote(false) : asStringNote(), StartX + paddingLeft + width_accidental + paddingNote, dy, score.score.Font);
 
         if (duration>50) {
             float adjustDotY = 0;
@@ -304,6 +307,11 @@ public class FM_Note extends FM_BaseNote {
         }
         score.score.Font.setColor(score.score.getColor());
         score.score.Font.setMaskFilter(null);
+    }
+
+    /** Left edge of the head column a beamed stem of this direction is attached to. */
+    float headX(boolean up) {
+        return startX + paddingLeft + WidthAccidental() + paddingNote + (up ? stemShiftUp : stemShiftDown);
     }
 
     float Left(){
