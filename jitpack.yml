@@ -3,5 +3,9 @@ jdk:
 before_install:
   - yes | sdkmanager --licenses
   - sdkmanager "platforms;android-37.2" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;4.1.2"
+  # The SDK's CMake needs a newer glibc than JitPack's build image has. Kitware's build of the same version runs on it.
+  - curl -sSfL -o /tmp/cmake.tar.gz https://github.com/Kitware/CMake/releases/download/v4.1.2/cmake-4.1.2-linux-x86_64.tar.gz
+  - echo "773cc679c3a7395413bd096523f8e5d6c39f8718af4e12eb4e4195f72f35e4ab  /tmp/cmake.tar.gz" | sha256sum -c -
+  - tar -xzf /tmp/cmake.tar.gz -C "$ANDROID_HOME/cmake/4.1.2" --strip-components=1
 install:
   - ./gradlew :FM_Score:publishToMavenLocal
