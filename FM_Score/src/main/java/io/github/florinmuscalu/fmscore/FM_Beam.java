@@ -33,16 +33,10 @@ class FM_Beam {
         int EndIndex = n.size() - 1;
         float StemLength = 2.5f;
         if (n.get(0).stem_up) {
-            x = n.get(0).startX +
-                    n.get(0).paddingLeft +
-                    n.get(0).WidthAccidental() +
-                    n.get(0).paddingNote +
+            x = n.get(0).headX(n.get(0).stem_up) +
                     n.get(0).WidthNoteNoStem();
 
-            xe = n.get(EndIndex).startX +
-                    n.get(EndIndex).paddingLeft +
-                    n.get(EndIndex).WidthAccidental() +
-                    n.get(EndIndex).paddingNote +
+            xe = n.get(EndIndex).headX(n.get(0).stem_up) +
                     n.get(EndIndex).WidthNoteNoStem();
 
             y =  n.get(0).ys +          (n.get(0).getDisplacement() - StemLength) *        score.getDistanceBetweenStaveLines();
@@ -68,15 +62,9 @@ class FM_Beam {
                 ye = ye - diff;
             }
         } else {
-            x = n.get(0).startX +
-                    n.get(0).paddingLeft +
-                    n.get(0).WidthAccidental() +
-                    n.get(0).paddingNote;
+            x = n.get(0).headX(n.get(0).stem_up);
 
-            xe = n.get(EndIndex).startX +
-                    n.get(EndIndex).paddingLeft +
-                    n.get(EndIndex).WidthAccidental() +
-                    n.get(EndIndex).paddingNote;
+            xe = n.get(EndIndex).headX(n.get(0).stem_up);
 
             y = n.get(0).ys +           (n.get(0).getDisplacement() + StemLength + 1) * score.getDistanceBetweenStaveLines();
             ye = n.get(EndIndex).ys +   (n.get(EndIndex).getDisplacement() + StemLength + 1) * score.getDistanceBetweenStaveLines();
@@ -106,7 +94,7 @@ class FM_Beam {
         float slope = FM_Const.slope(x, y, xe, ye);
         if (n.get(0).stem_up) {
             for (int i = 0; i < n.size(); i++) {
-                float tmpX = n.get(i).startX + n.get(i).paddingLeft + n.get(i).WidthAccidental() + n.get(i).paddingNote + n.get(i).WidthNoteNoStem();
+                float tmpX = n.get(i).headX(n.get(0).stem_up) + n.get(i).WidthNoteNoStem();
                 float tmpY = n.get(i).ys + n.get(i).getDisplacement() * score.getDistanceBetweenStaveLines();
                 float tmpY2 = FM_Const.getY2(slope, x, y, tmpX);
                 n.get(i).StemTopY = tmpY2;
@@ -118,7 +106,7 @@ class FM_Beam {
             }
         } else {
             for (int i = 0; i < n.size(); i++) {
-                float tmpX = n.get(i).startX + n.get(i).paddingLeft + n.get(i).WidthAccidental() + n.get(i).paddingNote;
+                float tmpX = n.get(i).headX(n.get(0).stem_up);
                 float tmpY = n.get(i).ys + n.get(i).getDisplacement() * score.getDistanceBetweenStaveLines();
                 float tmpY2 = FM_Const.getY2(slope, x, y, tmpX);
                 n.get(i).StemTopY = tmpY2;
@@ -169,19 +157,19 @@ class FM_Beam {
             float tmpX1 = 0;
             float tmpX2 = 0;
             if (drawBegin && drawEnd) {
-                tmpX1 = n.get(i).startX + n.get(i).paddingLeft + n.get(i).WidthAccidental() + n.get(i).paddingNote;
+                tmpX1 = n.get(i).headX(n.get(0).stem_up);
                 if (n.get(0).stem_up) tmpX1 = tmpX1 + n.get(i).WidthNoteNoStem() - FM_Const.dpTOpx(score.getContext(), 1);
-                tmpX2 = n.get(i + 1).startX + n.get(i + 1).paddingLeft + n.get(i + 1).WidthAccidental() + n.get(i + 1).paddingNote;
+                tmpX2 = n.get(i + 1).headX(n.get(0).stem_up);
                 if (n.get(0).stem_up) tmpX2 = tmpX2 + n.get(i+1).WidthNoteNoStem();
                 else tmpX2 = tmpX2 + FM_Const.dpTOpx(score.getContext(), 1);
             }
             if (drawBegin && !drawEnd) {
-                tmpX1 = n.get(i).startX + n.get(i).paddingLeft + n.get(i).WidthAccidental() + n.get(i).paddingNote;
+                tmpX1 = n.get(i).headX(n.get(0).stem_up);
                 if (n.get(0).stem_up) tmpX1 = tmpX1 + n.get(i).WidthNoteNoStem() - FM_Const.dpTOpx(score.getContext(), 1);
                 tmpX2 = tmpX1 + score.getDistanceBetweenStaveLines() * 2 / 3;
             }
             if (!drawBegin && drawEnd) {
-                tmpX2 = n.get(i + 1).startX + n.get(i + 1).paddingLeft + n.get(i + 1).WidthAccidental() + n.get(i + 1).paddingNote;
+                tmpX2 = n.get(i + 1).headX(n.get(0).stem_up);
                 if (n.get(0).stem_up) tmpX2 = tmpX2 + n.get(i + 1).WidthNoteNoStem() - FM_Const.dpTOpx(score.getContext(), 1);
                 tmpX1 = tmpX2 - score.getDistanceBetweenStaveLines() * 2 / 3;
             }

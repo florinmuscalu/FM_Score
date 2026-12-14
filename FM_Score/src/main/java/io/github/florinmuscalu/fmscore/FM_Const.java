@@ -13,6 +13,12 @@ public class FM_Const {
     static final String _2Note_down = "\ue1d4";
     static final String _4Note_up = "\ue1D5";
     static final String _4Note_down = "\ue1d6";
+    static final String Flag8_up = "\ue240";
+    static final String Flag8_down = "\ue241";
+    static final String Flag16_up = "\ue242";
+    static final String Flag16_down = "\ue243";
+    static final String Flag32_up = "\ue244";
+    static final String Flag32_down = "\ue245";
     static final String _8Note_up = "\ue1d7";
     static final String _8Note_down = "\ue1d8";
     static final String _16Note_up = "\ue1d9";

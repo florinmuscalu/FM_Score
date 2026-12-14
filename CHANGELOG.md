@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 The format is based on Keep a Changelog, and this project uses Semantic Versioning (major.minor.patch).
 
+## [1.4.2] - 2026-12-14
+
+### Fixed
+- A chord now has one stem and one flag, instead of one per note stacked on top of each other.
+- Chords with neighbouring notes (such as C and D) share one stem, with a head on each side, also when beamed.
+- Chord spacing follows the zoom level.
+- Demo: the single notes above the middle line in the code-built score have their stems down.
+
 ## [1.4.1] - 2026-12-13
 
 ### Changed

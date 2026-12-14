@@ -43,7 +43,7 @@ final class ScaleExample {
         score.EndBeam();
         score.EndTuplet();
 
-        score.addStaveNote(note(score, FM_NoteValue.RE, 5, FM_DurationValue.NOTE_QUARTER), STAVE);
+        score.addStaveNote(stemDownNote(score, FM_NoteValue.RE, 5, FM_DurationValue.NOTE_QUARTER), STAVE);
         score.addStaveNote(new FM_BarNote(score));
 
         // Bar 2: a chord, then a half note tied into the next bar.
@@ -65,6 +65,11 @@ final class ScaleExample {
         return new FM_Note(score, note, octave, FM_ClefValue.TREBLE, FM_Accidental.None, duration, 0);
     }
 
+    /** For a single note above the middle line. */
+    private static FM_Note stemDownNote(FM_Score score, int note, int octave, int duration) {
+        return new FM_Note(score, note, octave, FM_ClefValue.TREBLE, FM_Accidental.None, duration, 0, false);
+    }
+
     private static FM_Note beamed(FM_Score score, int note, int octave) {
         FM_Note n = note(score, note, octave, FM_DurationValue.NOTE_EIGHTH);
         score.AddToBeam(n);
@@ -74,7 +79,7 @@ final class ScaleExample {
 
     /** A half note that starts tie "1", or ends it on the second call. */
     private static void tied(FM_Score score, int note, int octave) {
-        FM_Note n = note(score, note, octave, FM_DurationValue.NOTE_HALF);
+        FM_Note n = stemDownNote(score, note, octave, FM_DurationValue.NOTE_HALF);
         score.AddToTie("1", n);
         score.addStaveNote(n, STAVE);
     }
