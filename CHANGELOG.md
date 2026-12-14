@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format is based on Keep a Changelog, and this project uses Semantic Versioning (major.minor.patch).
 
+## [1.4.3] - 2026-12-14
+
+### Fixed
+- The library builds on JitPack again; v1.4.2 has no JitPack download.
+
 ## [1.4.2] - 2026-12-14
 
 ### Fixed
